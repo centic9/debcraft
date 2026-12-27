@@ -64,6 +64,10 @@ optional arguments:
                           or 'debian/.gitignore' definitions)
   --pull                  Ensure latest container base image version is pulled
   --extra-repository      Use directory as local package repository for builds
+  --extra-repository-url  Use an additional remote APT repository (the
+                          '_distribution_' placeholder is replaced with the
+                          selected distribution, and 'main' is used as component)
+  --extra-repository-key  Public key file for the additional remote repository
   --config                Path to debcraft configuration file
   --release-to            After build or release, copy artefacts to specified dir
   --older-than            Only prune files and directories that are older than
@@ -229,6 +233,16 @@ do
       export DEBCRAFT_EXTRA_REPOSITORY="$2"
       shift 2
       ;;
+    --extra-repository-url)
+      require_option_value "$1" "$2"
+      export DEBCRAFT_EXTRA_REPOSITORY_URL="$2"
+      shift 2
+      ;;
+    --extra-repository-key)
+      require_option_value "$1" "$2"
+      export DEBCRAFT_EXTRA_REPOSITORY_KEY="$2"
+      shift 2
+      ;;
     --release-to)
       require_option_value "$1" "$2"
       export DEBCRAFT_RELEASE_TO="$2"
@@ -363,6 +377,33 @@ declare -A DEBCRAFT_DISTRIBUTION_MAPPING
 [[ -f "$HOME/.config/debcraft" ]] && source "$HOME/.config/debcraft"
 # shellcheck source=/dev/null
 [[ -n "$CONFIG" && -f "$CONFIG" ]] && source "$CONFIG"
+
+if [ -n "$DEBCRAFT_EXTRA_REPOSITORY_URL" ] &&
+   [ -z "$DEBCRAFT_EXTRA_REPOSITORY_KEY" ]
+then
+  log_error "Parameter --extra-repository-url requires --extra-repository-key"
+  exit 1
+fi
+
+if [ -n "$DEBCRAFT_EXTRA_REPOSITORY_KEY" ] &&
+   [ -z "$DEBCRAFT_EXTRA_REPOSITORY_URL" ]
+then
+  log_error "Parameter --extra-repository-key requires --extra-repository-url"
+  exit 1
+fi
+
+if [ -n "$DEBCRAFT_EXTRA_REPOSITORY_KEY" ]
+then
+  if [ ! -f "$DEBCRAFT_EXTRA_REPOSITORY_KEY" ] ||
+     [ ! -r "$DEBCRAFT_EXTRA_REPOSITORY_KEY" ]
+  then
+    log_error "Parameter --extra-repository-key requires a readable public-key file"
+    exit 1
+  fi
+  DEBCRAFT_EXTRA_REPOSITORY_KEY="$(readlink --canonicalize-existing \
+    "$DEBCRAFT_EXTRA_REPOSITORY_KEY")"
+  export DEBCRAFT_EXTRA_REPOSITORY_KEY
+fi
 
 # The build directories path is the only setting that every action needs, and
 # it defaults to a subdirectory in the user's cache directory

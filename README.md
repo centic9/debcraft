@@ -107,6 +107,18 @@ debcraft build --host-architecture arm64
 debcraft build --extra-repository <path to .deb files>
 ```
 
+#### Build using packages from an additional remote repository
+
+```shell
+debcraft build \
+  --extra-repository-url https://example.invalid/debian/_distribution_ \
+  --extra-repository-key /path/to/repository-key.asc
+```
+
+The URL is used with the selected distribution as the suite and `main` as the
+component. The `_distribution_` placeholder is replaced with that suite. This
+repository is added alongside any repositories configured in `debian/ci`.
+
 #### List previous builds and their logs
 
 ```shell
@@ -200,6 +212,10 @@ optional arguments:
                           or 'debian/.gitignore' definitions)
   --pull                  Ensure latest container base image version is pulled
   --extra-repository      Use directory as local package repository for builds
+  --extra-repository-url  Use an additional remote APT repository (the
+                          '_distribution_' placeholder is replaced with the
+                          selected distribution, and 'main' is used as component)
+  --extra-repository-key  Public key file for the additional remote repository
   --config                Path to debcraft configuration file
   --release-to            After build or release, copy artefacts to specified dir
   --older-than            Only prune files and directories that are older than

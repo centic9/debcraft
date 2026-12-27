@@ -25,7 +25,11 @@ then
   # Suites: resolute-security
 fi
 
-if ls /ci/extra_repository.* > /dev/null 2>&1
+if [ -f /ci/extra_repository.list ] ||
+   [ -f /ci/extra_repository.sources ] ||
+   [ -f /ci/extra_repository.asc ] ||
+   [ -f /ci/debcraft_extra_repository.list ] ||
+   [ -f /ci/debcraft_extra_repository.asc ]
 then
   log_info "Enable extra remote repository"
 
@@ -42,6 +46,16 @@ then
   if [ -f /ci/extra_repository.asc ]
   then
     cp --archive --verbose ci/extra_repository.asc /etc/apt/trusted.gpg.d/
+  fi
+
+  if [ -f /ci/debcraft_extra_repository.list ]
+  then
+    cp --archive --verbose ci/debcraft_extra_repository.list /etc/apt/sources.list.d/
+  fi
+
+  if [ -f /ci/debcraft_extra_repository.asc ]
+  then
+    cp --archive --verbose ci/debcraft_extra_repository.asc /etc/apt/trusted.gpg.d/
   fi
 fi
 

@@ -142,7 +142,8 @@ assert_equal "$(debian_version_series '1.2-3~exp1')" 'exp' "Experimental series"
 pass "Debian version series detection"
 
 for option in --distribution --container-command --host-architecture \
-              --extra-repository --release-to --config
+              --extra-repository --extra-repository-url --extra-repository-key \
+              --release-to --config
 do
   expect_option_error "Parameter $option requires a value" \
     "$DEBCRAFT_CMD" build "$option"
@@ -150,6 +151,12 @@ done
 expect_option_error "Parameter --distribution requires a value" \
   "$DEBCRAFT_CMD" build --distribution --copy
 pass "Options reject missing values and following options as values"
+
+expect_option_error "Parameter --extra-repository-url requires --extra-repository-key" \
+  "$DEBCRAFT_CMD" build --extra-repository-url https://example.invalid/repository
+expect_option_error "Parameter --extra-repository-key requires --extra-repository-url" \
+  "$DEBCRAFT_CMD" build --extra-repository-key /does/not/exist.asc
+pass "Remote extra repository options require both URL and key"
 
 expect_option_error "Parameter --yes is only used with actions 'release' and 'prune'" \
   "$DEBCRAFT_CMD" build --yes
@@ -298,6 +305,26 @@ git -C "$STUB_BUILD_ROOT/package" checkout --quiet --detach
 run_stub_build "Build on a detached HEAD" "$DEBCRAFT_CMD" build --skip-sources
 assert_contains "$STUB_OUTPUT" ".$STUB_COMMIT_ID+$STUB_COMMIT_ID'"
 pass "Build on a detached HEAD falls back to the commit id as branch name"
+
+REMOTE_KEY="$TEST_TMPDIR/repository.asc"
+printf '%s\n' 'test repository key' > "$REMOTE_KEY"
+mkdir --parents "$STUB_BUILD_ROOT/package/debian/ci"
+printf '%s\n' 'deb http://package.example.invalid/debian bookworm main' \
+  > "$STUB_BUILD_ROOT/package/debian/ci/extra_repository.list"
+git -C "$STUB_BUILD_ROOT/package" add debian/ci
+git -C "$STUB_BUILD_ROOT/package" commit --quiet -m 'Add package repository configuration'
+run_stub_build "Build with a remote extra repository" "$DEBCRAFT_CMD" build \
+  --skip-sources --distribution bookworm \
+  --extra-repository-url https://example.invalid/debian/_distribution_ \
+  --extra-repository-key "$REMOTE_KEY"
+REMOTE_REPOSITORY_DIR="$STUB_BUILD_ROOT/builds/debcraft-container-test-package"
+assert_contains "$REMOTE_REPOSITORY_DIR/ci/extra_repository.list" \
+  "deb http://package.example.invalid/debian bookworm main"
+assert_contains "$REMOTE_REPOSITORY_DIR/ci/debcraft_extra_repository.list" \
+  "deb [signed-by=/etc/apt/trusted.gpg.d/debcraft_extra_repository.asc] https://example.invalid/debian/bookworm bookworm main"
+assert_equal "$(cat "$REMOTE_REPOSITORY_DIR/ci/debcraft_extra_repository.asc")" \
+  "test repository key" "Remote repository key is copied into the container"
+pass "Package and command-line remote repositories are both configured"
 
 REVERT_REPO="$TEST_TMPDIR/revert"
 git init --quiet "$REVERT_REPO"
