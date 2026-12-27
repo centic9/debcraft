@@ -272,6 +272,18 @@ then
   exit 1
 fi
 
+# Test building from a tag, i.e. a detached git head, this triggers some
+# different code-paths when git-commands try to determine the name of
+# the current branch and should fall back to using just the commit id
+git clean -fdx
+git reset --hard
+git checkout debian/5.9-1
+debcraft_test "build" "$EXPECTED"
+
+# reset any changed files and return to the main branch
+git reset --hard
+git checkout debian/latest
+
 echo "$SEPARATOR" # Extra separator for test bed modifications
 echo "Deleting /.git so next build will build without access to git repository branches or tags"
 rm --recursive --force --verbose .git
