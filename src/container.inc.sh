@@ -67,6 +67,7 @@ fi
 # Podman does not need '--file=Containerfile', but needed for Docker compatibility
 # shellcheck disable=SC2086 # intentionally allow variable to expand to multiple arguments
 $CONTAINER_CMD build  \
+  --progress=plain \
   --tag "$CONTAINER" \
   --build-arg SOURCE_DATE_EPOCH=0 \
   --iidfile="$CONTAINER_DIR/container-$BUILD_ID-iid" \
