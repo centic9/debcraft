@@ -186,3 +186,7 @@ RUN ccache --show-stats --verbose || true; sccache --show-stats || true
 # artifacts that will be stored.
 COPY *.sh /
 COPY improve.d/ /improve.d/
+
+# Some packages require a user with id 1000, e.g. pytest
+RUN groupadd --gid 1000 defaultuser
+RUN useradd --gid 1000 --uid 1000 defaultuser
