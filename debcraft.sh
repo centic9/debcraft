@@ -294,6 +294,8 @@ do
   esac
 done
 
+log_debug "Having DEBCRAFT_LIB_DIR: $DEBCRAFT_LIB_DIR}"
+
 if [ -z "$ACTION" ]
 then
   # If ACTION is empty the TARGET might have been populated
