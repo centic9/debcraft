@@ -94,11 +94,11 @@ then
     # The option --signature-file exists only starting from version 1.45 in Debian Buster
     if dpkg --compare-versions "$(dpkg-query -W -f='${Version}' pristine-tar)" gt "1.45"
     then
-      log_info "Create original source package and signature using pristine-tar"
-      pristine-tar checkout "../$TARBALL_FILE" --signature-file "../$SIGNATURE_FILE"
+      log_info "Create original source package and signature using pristine-tar and file ../$TARBALL_FILE"
+      pristine-tar -v checkout "../$TARBALL_FILE" --signature-file "../$SIGNATURE_FILE"
     else
-      log_info "Create original source package using pristine-tar"
-      pristine-tar checkout "../$TARBALL_FILE"
+      log_info "Create original source package using pristine-tar and file ../$TARBALL_FILE"
+      pristine-tar -v checkout "../$TARBALL_FILE"
     fi
   else
     # No signature file, but check if tarball exists without signature
@@ -107,8 +107,8 @@ then
     then
       # pristine-tar checkout automatically appends .delta, so strip it if present
       TARBALL_FILE="${TARBALL_FILE%.delta}"
-      log_info "Create original source package using pristine-tar"
-      pristine-tar checkout "../$TARBALL_FILE"
+      log_info "Create original source package using pristine-tar and file ../$TARBALL_FILE"
+      pristine-tar -v checkout "../$TARBALL_FILE"
     else
       log_info "No orig tarball found on pristine-tar branch"
     fi
