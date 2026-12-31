@@ -188,5 +188,7 @@ COPY *.sh /
 COPY improve.d/ /improve.d/
 
 # Some packages require a user with id 1000, e.g. pytest
-RUN groupadd --gid 1000 defaultuser
-RUN useradd --gid 1000 --uid 1000 defaultuser
+# don't try to add them if one of the build-dependencies
+# create a user or group
+RUN grep :1000: /etc/group || groupadd --gid 1000 defaultuser
+RUN grep :1000: /etc/passwd || useradd --gid 1000 --uid 1000 defaultuser
